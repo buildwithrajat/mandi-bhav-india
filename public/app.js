@@ -37,7 +37,7 @@ async function loadLive(append=false){
   if(!append){offset=0;limit=50;records=snapshot;mode='snapshot';}
   const p=new URLSearchParams({state:state.value,district:district.value,offset:String(offset)});
   if(market.value)p.set('market',market.value);if(commodity.value)p.set('commodity',commodity.value);
-  $('mode-description').textContent='Requesting filtered government data…';$('refresh').disabled=true;
+  $('mode-description').textContent='Requesting filtered government data…';$('refresh').disabled=true;renderDashboard();
   try{
     const d=await getJSON('/api/prices?'+p,{cache:'no-store'});
     if(id!==epoch)return;
@@ -55,6 +55,59 @@ function visible(){
   const r=records.filter(x=>(!market.value||x.market===market.value)&&(!commodity.value||x.commodity===commodity.value)&&(!query||[x.commodity,x.variety,x.market,x.grade].join(' ').toLowerCase().includes(query)));
   const sort=$('sort').value;
   return r.sort((a,b)=>sort==='asc'?a.modal_price-b.modal_price:sort==='desc'?b.modal_price-a.modal_price:sort==='date'?b.date.localeCompare(a.date):a.commodity.localeCompare(b.commodity)||a.market.localeCompare(b.market));
+}
+const rateIcons={'Tomato':'🍅','Onion':'🧅','Potato':'🥔','Cauliflower':'🥬','Cabbage':'🥬','Carrot':'🥕','Apple':'🍎','Banana':'🍌','Green Chilli':'🌶️','Garlic':'🧄','Ginger(Green)':'🫚','Brinjal':'🍆','Capsicum':'🫑','Pumpkin':'🎃'};
+const preferredRates=['Tomato','Onion','Potato','Cauliflower','Cabbage','Carrot','Apple','Banana'];
+const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+const countLabel=(n,s)=>n.toLocaleString('en-IN')+' '+s+(n===1?'':'s');
+function locationCards(id,items,el){
+  const container=$(id);const signature=JSON.stringify([items,el.value]);if(container.dataset.signature===signature)return;
+  container.dataset.signature=signature;container.replaceChildren();
+  for(const item of items){
+    const btn=make('button','location-card');btn.type='button';btn.setAttribute('aria-pressed',String(item.value===el.value));
+    const text=make('span','location-label',item.name);if(item.detail)text.append(make('small','',item.detail));
+    btn.append(text,make('span','loc-arrow',item.value===el.value?'✓':'›'));
+    btn.addEventListener('click',()=>{if(el.value===item.value)return;el.value=item.value;el.dispatchEvent(new Event('change'));});
+    container.append(btn);
+  }
+}
+function renderDashboard(){
+  const st=selectedState(),d=selectedDistrict(),markets=d?.markets||[];
+  $('state-count').textContent=countLabel(hierarchy.length,'reporting state');
+  $('district-count').textContent=countLabel(st?.districts.length||0,'reporting district');
+  $('mandi-count').textContent=countLabel(markets.length,'reporting mandi');
+  locationCards('state-boxes',hierarchy.map(x=>({name:x.name,value:x.name,detail:countLabel(x.districts.length,'district')})),state);
+  locationCards('district-boxes',(st?.districts||[]).map(x=>({name:x.name,value:x.name,detail:countLabel(x.markets.length,'mandi')})),district);
+  locationCards('market-boxes',[{name:'All mandis',value:'',detail:'Compare all reporting markets'},...markets.map(x=>({name:x,value:x}))],market);
+  const location=[state.value,district.value,market.value].filter(Boolean);
+  $('market-breadcrumb').textContent=location.join('  /  ')||'Select a market';
+  $('hero-location').textContent=[district.value,state.value].filter(Boolean).join(', ')||'India';
+  $('rate-location').textContent=market.value?market.value+' · '+district.value:district.value?district.value+' · All reporting mandis':'Choose a location';
+  $('hero-mode').textContent=liveLoading?'Requesting live prices':mode==='live'?'Live API response':liveFailed?'Saved data · live unavailable':'Government snapshot';
+  const status=$('rate-status');status.classList.toggle('is-live',mode==='live'&&!liveLoading);
+  status.replaceChildren(make('span','source-dot'),document.createTextNode(liveLoading?'Refreshing…':mode==='live'?'Live response':liveFailed?'Saved fallback':'Saved data'));
+  const source=mode==='live'?records:snapshot;
+  const scope=source.filter(r=>!market.value||r.market===market.value);
+  const names=unique(scope,'commodity');
+  const chosen=[...preferredRates.filter(x=>names.includes(x)),...names.filter(x=>!preferredRates.includes(x))].slice(0,4);
+  if(commodity.value&&names.includes(commodity.value)&&!chosen.includes(commodity.value)){chosen[chosen.length-1]=commodity.value;}
+  const widget=$('rate-widgets');widget.replaceChildren();
+  if(!chosen.length){widget.append(make('p','widget-empty',liveLoading?'Requesting live market rates…':'No reported rates available for this location yet.'));return;}
+  for(const name of chosen){
+    const matches=scope.filter(r=>r.commodity===name);
+    const date=matches.map(r=>r.date).sort().at(-1);
+    const latest=matches.filter(r=>r.date===date);
+    const amounts=latest.map(r=>r.modal_price/100);
+    const lo=Math.min(...amounts),hi=Math.max(...amounts);
+    const btn=make('button','rate-card');btn.type='button';btn.setAttribute('aria-pressed',String(commodity.value===name));
+    const top=make('span','rate-top');top.append(make('span','rate-icon',rateIcons[name]||'🌾'),make('span','rate-name',name),make('span','rate-arrow','↗'));
+    const price=make('span','rate-price',nf.format(lo)+(lo===hi?'':'–'+nf.format(hi)));price.append(make('small','',' / kg'));
+    const detail=make('span','rate-detail',countLabel(unique(latest,'market').length,'mandi')+' · '+fmtDate(date));
+    btn.append(top,price,detail);btn.setAttribute('aria-label',name+', '+price.textContent+', '+detail.textContent+', filter price list');
+    btn.addEventListener('click',()=>{if([...commodity.options].some(x=>x.value===name)){commodity.value=name;resetOrFilter();$('prices').scrollIntoView({behavior:'smooth',block:'start'});}});
+    widget.append(btn);
+  }
+  $('rate-note').textContent=(mode==='live'?'From currently loaded live API records. ':'From latest reported government snapshot. ')+'Ranges show the lowest and highest modal wholesale prices across matching records on each commodity’s latest date. Select a rate to filter the price list.';
 }
 function render(){
   const rows=visible(), shown=rows.slice(0,limit),unit=$('unit').value;
@@ -77,6 +130,7 @@ function render(){
   $('download').disabled=!rows.length;
   $('mode-description').textContent=liveLoading?'Requesting filtered government data…':mode==='live'?'Live filtered AGMARKNET response':liveFailed?'Saved snapshot (live request failed)':'Saved government snapshot · no per-visitor API calls';
   updateNotice();
+  renderDashboard();
 }
 state.addEventListener('change',()=>{setDistricts();loadDistrict();writeURL();});
 district.addEventListener('change',()=>{loadDistrict();writeURL();});
