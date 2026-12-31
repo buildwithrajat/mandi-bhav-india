@@ -1,0 +1,13 @@
+{
+  "name": "mandi-bhav-india",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "test": "node --test",
+    "dev": "node scripts/dev.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {"wrangler": "^4.0.0"}
+}
