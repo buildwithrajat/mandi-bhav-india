@@ -1,13 +1,36 @@
 {
   "name": "mandi-bhav-india",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "sync": "node scripts/sync.mjs",
-    "test": "node --test",
-    "dev": "node scripts/dev.mjs",
-    "deploy": "wrangler deploy"
+  "engines": {
+    "node": ">=22.19.0"
   },
-  "devDependencies": {"wrangler": "^4.0.0"}
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "next build",
+    "preview": "wrangler dev --local",
+    "sync": "node scripts/sync.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "playwright test",
+    "deploy": "npm run build && wrangler deploy",
+    "format": "prettier --write app src scripts test e2e"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.2",
+    "lucide-react": "^1.98.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3",
+    "wrangler": "^4.0.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "^8.23.4"
+    }
+  }
 }
