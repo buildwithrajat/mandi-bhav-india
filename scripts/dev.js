@@ -1,6 +1,6 @@
 import next from "next";
 import { createServer } from "node:http";
-import { handle } from "../src/worker.mjs";
+import { handle } from "../src/worker.js";
 
 const port = Number(process.env.PORT || 3000);
 const app = next({ dev: true, hostname: "localhost", port });

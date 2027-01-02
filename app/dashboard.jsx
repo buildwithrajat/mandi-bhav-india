@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Results from "./results";
 import { usePrices } from "./use-prices";
-import { csv, selectPrices, distinct, reportDate } from "../src/prices.mjs";
+import { csv, selectPrices, distinct, reportDate } from "../src/prices.js";
 
 function Filter({ label, value, options, onChange, empty }) {
   return (
@@ -97,6 +97,9 @@ export default function Dashboard({ hierarchy, metadata }) {
     setSort("featured");
     setUnit("kg");
   }
+  const markets = data.saved.length
+    ? distinct(data.saved, "market")
+    : district.markets;
   const options = distinct(
     [...data.saved, ...data.rows].filter(
       (row) => !market || row.market === market,
@@ -114,12 +117,12 @@ export default function Dashboard({ hierarchy, metadata }) {
         </div>
         <h1>Wholesale mandi prices</h1>
         <p>
-          {district.markets.length} reporting mandis ·{" "}
+          {markets.length} reporting mandis ·{" "}
           {data.isLive ? "Live results" : "Saved snapshot"} ·{" "}
           {reportDate(
             data.isLive
               ? distinct(data.rows, "date").at(-1)
-              : metadata.latest_date,
+              : (distinct(data.saved, "date").at(-1) ?? metadata.latest_date),
           )}
         </p>
       </section>
@@ -145,7 +148,7 @@ export default function Dashboard({ hierarchy, metadata }) {
         <Filter
           label="Mandi"
           value={market}
-          options={district.markets}
+          options={markets}
           empty="All mandis"
           onChange={changeMarket}
         />

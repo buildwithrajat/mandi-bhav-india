@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '45 2,6,10,14 * * *'
+    - cron: '45 14 * * *'
 
 permissions:
   contents: read
@@ -41,9 +41,12 @@ jobs:
           AGMARKNET_API_KEY: ${{ secrets.AGMARKNET_API_KEY }}
           MANDI_STATE: ${{ vars.MANDI_STATE || 'Himachal Pradesh' }}
           MANDI_DISTRICT: ${{ vars.MANDI_DISTRICT || 'Kangra' }}
-          MANDI_PAGE_SIZE: ${{ vars.MANDI_PAGE_SIZE || '500' }}
+          MANDI_PAGE_SIZE: ${{ vars.MANDI_PAGE_SIZE || '' }}
         run: |
-          test -n "$AGMARKNET_API_KEY" || { echo "Set AGMARKNET_API_KEY to refresh prices"; exit 1; }
+          if [ -z "$AGMARKNET_API_KEY" ]; then
+            test "$MANDI_STATE" = "Himachal Pradesh" && test "$MANDI_DISTRICT" = "Kangra" || exit 1
+            export MANDI_MAX_PAGES=30 MANDI_PAGE_SIZE=10
+          fi
           npm run sync
       - run: npm test
       - run: npm run build

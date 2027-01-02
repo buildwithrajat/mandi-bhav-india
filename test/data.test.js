@@ -6,8 +6,8 @@ import {
   latestRows,
   organize,
   dateISO,
-} from "../src/data.mjs";
-import { handle } from "../src/worker.mjs";
+} from "../src/data.js";
+import { handle } from "../src/worker.js";
 import fs from "node:fs/promises";
 const row = {
   state: "Himachal Pradesh",
@@ -106,4 +106,17 @@ test("snapshot files and data hierarchy are internally consistent", async () => 
     }
   assert.equal(count, meta.records);
   assert.equal(h.length, meta.states);
+});
+
+test("snapshot endpoint uses a fixed source and falls back on incomplete data", async () => {
+  const request = new Request("https://example.org/api/snapshot?url=ignored");
+  const bundled = () => Response.json({ fallback: true });
+  const env = { ASSETS: { fetch: bundled } };
+  const good = await handle(request, env, async (url) => {
+    assert.equal(new URL(url).hostname, "raw.githubusercontent.com");
+    return Response.json([normalize(row)]);
+  });
+  assert.deepEqual(await good.json(), [normalize(row)]);
+  const bad = await handle(request, env, async () => Response.json([]));
+  assert.deepEqual(await bad.json(), { fallback: true });
 });

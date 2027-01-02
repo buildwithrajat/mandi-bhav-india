@@ -1,6 +1,6 @@
 import { ArrowUpRight, X, Leaf } from "lucide-react";
 import { useRef, useState } from "react";
-import { groupPrices, money, reportDate } from "../src/prices.mjs";
+import { groupPrices, money, reportDate } from "../src/prices.js";
 
 const art = {
   Apple: "red_apple",

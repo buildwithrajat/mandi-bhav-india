@@ -6,6 +6,14 @@ async function read(url, signal) {
   return response.json();
 }
 
+const kangra = "districts/Himachal~20Pradesh/Kangra.json";
+function latestDate(rows) {
+  return rows.reduce(
+    (latest, row) => (row.date > latest ? row.date : latest),
+    "",
+  );
+}
+
 export function usePrices(file, filters, live, refresh) {
   const [saved, setSaved] = useState(null);
   const [page, setPage] = useState(null);
@@ -17,12 +25,54 @@ export function usePrices(file, filters, live, refresh) {
     const controller = new AbortController();
     read("/data/" + file, controller.signal)
       .then((rows) => {
-        if (!controller.signal.aborted) setSaved({ file, rows });
+        if (!controller.signal.aborted)
+          setSaved((previous) =>
+            previous?.file === file &&
+            previous.rows &&
+            latestDate(previous.rows) >= latestDate(rows)
+              ? previous
+              : { file, rows },
+          );
       })
       .catch(() => {
-        if (!controller.signal.aborted) setSaved({ file, error: true });
+        if (!controller.signal.aborted)
+          setSaved((previous) =>
+            previous?.file === file && previous.rows
+              ? previous
+              : { file, error: true },
+          );
       });
     return () => controller.abort();
+  }, [file]);
+
+  useEffect(() => {
+    if (file !== kangra) return;
+    const controller = new AbortController();
+    async function update() {
+      if (document.hidden) return;
+      try {
+        const rows = await read("/api/snapshot", controller.signal);
+        if (!controller.signal.aborted && Array.isArray(rows) && rows.length) {
+          setSaved((previous) =>
+            previous?.file === file &&
+            previous.rows &&
+            latestDate(previous.rows) > latestDate(rows)
+              ? previous
+              : { file, rows },
+          );
+        }
+      } catch {
+        // A failed background check must leave the current prices in place.
+      }
+    }
+    update();
+    const timer = setInterval(update, 15 * 60 * 1000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [file]);
 
   const offset = cursor?.key === key ? cursor.offset : 0;

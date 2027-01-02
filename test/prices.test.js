@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { csv, groupPrices, money, selectPrices } from "../src/prices.mjs";
+import { csv, groupPrices, money, selectPrices } from "../src/prices.js";
 
 const tomato = {
   commodity: "Tomato",

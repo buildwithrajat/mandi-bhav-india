@@ -1,4 +1,4 @@
-import { apiUrl, normalize, filters } from "./data.mjs";
+import { apiUrl, normalize, filters } from "./data.js";
 const json = (obj, status = 200, cache = "no-store") =>
   Response.json(obj, {
     status,
@@ -6,6 +6,39 @@ const json = (obj, status = 200, cache = "no-store") =>
   });
 export async function handle(request, env, fetcher = fetch) {
   const u = new URL(request.url);
+  if (u.pathname === "/api/snapshot") {
+    if (request.method !== "GET")
+      return json({ error: "Method not allowed" }, 405);
+    // Only the validated Kangra snapshot from our main branch is public here.
+    const file = "districts/Himachal~20Pradesh/Kangra.json";
+    const source =
+      "https://raw.githubusercontent.com/buildwithrajat/mandi-bhav-india/main/public/data/" +
+      file;
+    try {
+      const response = await fetcher(source, {
+        signal: AbortSignal.timeout(8000),
+        cf: { cacheEverything: true, cacheTtl: 900 },
+      });
+      if (response.ok) {
+        const rows = await response.json();
+        if (
+          Array.isArray(rows) &&
+          rows.length &&
+          rows.every(
+            (row) =>
+              row?.state === "Himachal Pradesh" &&
+              row.district === "Kangra" &&
+              normalize(row),
+          )
+        ) {
+          return json(rows, 200, "public, max-age=300");
+        }
+      }
+    } catch {
+      // The bundled snapshot is also available when GitHub is offline.
+    }
+    return env.ASSETS.fetch(new URL("/data/" + file, u).href);
+  }
   if (u.pathname !== "/api/prices") return env.ASSETS.fetch(request);
   if (request.method !== "GET")
     return json({ error: "Method not allowed" }, 405);

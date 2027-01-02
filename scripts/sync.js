@@ -10,7 +10,7 @@ import {
   rowKey,
   latestRows,
   organize,
-} from "../src/data.mjs";
+} from "../src/data.js";
 const exec = promisify(execFile);
 const root = path.resolve(fileURLToPath(new URL("../public", import.meta.url)));
 const dataDir = path.join(root, "data");
@@ -72,8 +72,12 @@ async function fetchPage(offset, limit) {
       return d;
     } catch (e) {
       last = e;
-      if (attempt < 2)
-        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      if (attempt < 2) {
+        const wait = e.stderr?.includes("429") ? 65000 : 3000;
+        await new Promise((resolve) =>
+          setTimeout(resolve, wait * (attempt + 1)),
+        );
+      }
     }
   }
   throw Error(
@@ -100,8 +104,9 @@ if (pages < totalPages && !allowPartial)
   );
 const raw = [...first.records];
 console.log("API total:", total, "page size:", limit, "pages to fetch:", pages);
-const batch = sample ? 2 : 4;
+const batch = sample ? 1 : 4;
 for (let i = 1; i < pages; i += batch) {
+  if (sample) await new Promise((resolve) => setTimeout(resolve, 25000));
   const indexes = Array.from(
     { length: Math.min(batch, pages - i) },
     (_, j) => i + j,
@@ -122,7 +127,6 @@ for (let i = 1; i < pages; i += batch) {
     raw.push(...d.records);
   }
   console.log("Fetched", raw.length, "of", total);
-  if (sample) await new Promise((r) => setTimeout(r, 300));
 }
 const normalized = raw.map(normalize).filter(Boolean);
 const byKey = new Map(normalized.map((r) => [rowKey(r), r]));
@@ -185,6 +189,8 @@ const write = async (file, obj) => {
   await fs.writeFile(p, JSON.stringify(obj));
 };
 const dates = rows.map((r) => r.date).sort();
+if (sameScope && before?.latest_date > dates.at(-1))
+  throw Error("Refusing an older reporting date");
 const metadata = {
   source: "AGMARKNET / data.gov.in",
   source_url:

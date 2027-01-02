@@ -7,11 +7,11 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "node scripts/dev.js",
     "build": "next build",
     "preview": "wrangler dev --local",
-    "sync": "node scripts/sync.mjs",
-    "test": "node --test test/*.test.mjs",
+    "sync": "node scripts/sync.js",
+    "test": "node --test test/*.test.js",
     "test:e2e": "playwright test",
     "deploy": "npm run build && wrangler deploy",
     "format": "prettier --write app src scripts test e2e"
