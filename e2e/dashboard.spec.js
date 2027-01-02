@@ -69,7 +69,10 @@ test("loading placeholders and incremental results", async ({ page }) => {
   for (let i = 12; i < total; i += 12) await more.click();
   await expect(cards).toHaveCount(total);
   await expect(more).toHaveCount(0);
-  await page.getByRole("searchbox").fill("Tomato");
+  const firstName = await cards.first().locator("h3").innerText();
+  await page
+    .getByRole("combobox", { name: "Commodity", exact: true })
+    .selectOption({ label: firstName });
   await expect(cards).toHaveCount(1);
   await expect(more).toHaveCount(0);
 });

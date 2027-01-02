@@ -16,7 +16,7 @@ export default function MarketHero({
       </div>
       <h1>Wholesale mandi prices</h1>
       <p>
-        {markets.length} reporting mandis · Daily snapshot ·{" "}
+        {markets.length} reporting mandis · Reported on{" "}
         {reportDate(distinct(data.rows, "date").at(-1) ?? metadata.latest_date)}
       </p>
     </section>

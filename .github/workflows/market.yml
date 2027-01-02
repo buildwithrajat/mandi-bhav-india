@@ -4,50 +4,34 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      refresh:
-        description: Refresh the saved prices before building
-        type: boolean
-        default: false
-  schedule:
-    - cron: '45 14 * * *'
+  workflow_call:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: market-${{ github.ref }}-${{ (github.event_name == 'schedule' || inputs.refresh == true) && 'sync' || 'site' }}
+  group: market-site-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   verify:
-    if: github.event_name != 'schedule' || vars.ENABLE_MARKET_SYNC == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      REFRESH: ${{ github.event_name == 'schedule' || inputs.refresh == true }}
+    permissions:
+      contents: read
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
+          # A scheduled import may have committed a new snapshot after the trigger.
+          ref: ${{ github.event_name == 'pull_request' && github.sha || github.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Refresh market data
-        if: env.REFRESH == 'true' && github.ref == 'refs/heads/main'
-        env:
-          AGMARKNET_API_KEY: ${{ secrets.AGMARKNET_API_KEY }}
-          MANDI_STATE: ${{ vars.MANDI_STATE || 'Himachal Pradesh' }}
-          MANDI_DISTRICT: ${{ vars.MANDI_DISTRICT || 'Kangra' }}
-          MANDI_PAGE_SIZE: ${{ vars.MANDI_PAGE_SIZE || '' }}
-        run: |
-          if [ -z "$AGMARKNET_API_KEY" ]; then
-            test "$MANDI_STATE" = "Himachal Pradesh" && test "$MANDI_DISTRICT" = "Kangra" || exit 1
-            export MANDI_MAX_PAGES=30 MANDI_PAGE_SIZE=10
-          fi
-          npm run sync
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -56,42 +40,13 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: out
-      - uses: actions/upload-artifact@v4
-        if: env.REFRESH == 'true' && github.ref == 'refs/heads/main'
-        with:
-          name: validated-prices
-          path: public/data/
-          retention-days: 7
-
   publish:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-      contents: write
     environment:
       name: github-pages
       url: ${{ steps.release.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Check main is still current
-        run: |
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
       - id: release
         uses: actions/deploy-pages@v4
-      - uses: actions/download-artifact@v4
-        if: github.event_name == 'schedule' || inputs.refresh == true
-        with:
-          name: validated-prices
-          path: validated-prices
-      - name: Save the published prices for future builds
-        if: github.event_name == 'schedule' || inputs.refresh == true
-        run: |
-          rsync -a --delete validated-prices/ public/data/
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/data
-          git diff --cached --quiet || (git commit -m 'Refresh AGMARKNET snapshot' && git push)

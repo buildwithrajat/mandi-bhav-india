@@ -1,0 +1,74 @@
+name: Daily mandi prices
+on:
+  workflow_dispatch:
+  schedule:
+    # 20:38 IST, with a second attempt at 22:38 if prices are still stale.
+    - cron: '8 15 * * *'
+    - cron: '8 17 * * *'
+
+concurrency:
+  group: mandi-import
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.save.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Decide whether a retry is needed
+        id: check
+        run: |
+          latest=$(node -p "require('./public/data/metadata.json').latest_date")
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "${{ github.event.schedule }}" == "8 17 * * *" && "$latest" == "$(TZ=Asia/Kolkata date +%F)" ]]; then
+            echo "Prices for today have already been saved."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fetch and validate reports
+        if: steps.check.outputs.skip != 'true'
+        env:
+          AGMARKNET_API_KEY: ${{ secrets.AGMARKNET_API_KEY }}
+          MANDI_STATE: ${{ vars.MANDI_STATE || 'Himachal Pradesh' }}
+          MANDI_DISTRICT: ${{ vars.MANDI_DISTRICT || 'Kangra' }}
+          MANDI_PAGE_SIZE: ${{ vars.MANDI_PAGE_SIZE || '' }}
+        run: |
+          if [ -z "$AGMARKNET_API_KEY" ]; then
+            test "$MANDI_STATE" = "Himachal Pradesh" && test "$MANDI_DISTRICT" = "Kangra" || exit 1
+            export MANDI_MAX_PAGES=30 MANDI_PAGE_SIZE=10
+          fi
+          npm run sync
+          npm test
+      - name: Save prices independently of the frontend build
+        if: steps.check.outputs.skip != 'true'
+        id: save
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/data
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh AGMARKNET snapshot'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: import
+    if: needs.import.outputs.publish == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/market.yml

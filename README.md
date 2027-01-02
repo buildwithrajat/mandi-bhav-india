@@ -1,6 +1,6 @@
 # Mandi Bhav India
 
-[Open the dashboard](https://buildwithrajat.github.io/mandi-bhav-india/) · [Check the latest import and deployment](https://github.com/buildwithrajat/mandi-bhav-india/actions/workflows/market.yml)
+[Open the dashboard](https://buildwithrajat.github.io/mandi-bhav-india/) · [Check the latest import and deployment](https://github.com/buildwithrajat/mandi-bhav-india/actions)
 
 Compare wholesale market prices in Kangra, Himachal Pradesh. Data comes from [AGMARKNET via data.gov.in](https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi). This is an independent project. Reporting dates reflect the source and can lag behind the import date.
 
@@ -36,9 +36,11 @@ Run `npm test`, then `npm run build`. Use `npm run preview` to check the product
 
 GitHub Pages uses the GitHub Actions source. The workflow tests every pull request. On main it builds the Next.js static export, runs desktop and mobile tests against the project path, then publishes out/ to Pages.
 
-With ENABLE_MARKET_SYNC set to true the daily run is scheduled for 20:15 IST. GitHub may delay scheduled runs. To request an import manually, select Market dashboard in Actions, choose Run workflow on main and enable refresh. Only a successful import and build replaces the published site. The workflow saves the validated snapshot to main after publishing. An open tab checks for newer published prices every 15 minutes and when it becomes visible. Refresh checks the same published file.
+[Daily mandi prices](https://github.com/buildwithrajat/mandi-bhav-india/actions/workflows/daily.yml) starts at 20:38 IST. The 22:38 IST job retries if the saved date is still behind. GitHub can delay scheduled jobs. To refresh manually, run Daily mandi prices on main. The importer validates the full district, commits only public/data and rebases over unrelated frontend changes before calling the Pages workflow. Market dashboard alone rebuilds the current snapshot.
 
-For reliable imports, add AGMARKNET_API_KEY under repository Settings → Secrets and variables → Actions → Secrets. The importer reads the key only on the runner. Without it, the workflow uses the public sample key for Kangra only, with a 30-page cap, sequential requests and backoff. Rate limits can prevent a full import. Failed or partial imports leave the previous site available.
+The displayed date comes from AGMARKNET reports. Markets may publish late or have no new reports on a particular day. The site rechecks the published file on Refresh, when a tab becomes visible and every 15 minutes while open.
+
+The default Kangra importer requests one district download using the public link on the official resource page. The record count must match the source total. For direct API access, add AGMARKNET_API_KEY under repository Settings → Secrets and variables → Actions → Secrets. The importer reads the key only on the runner. If the full download fails without a dedicated key, the workflow falls back to the public sample key for Kangra only, with a 30-page cap, sequential requests and backoff. Rate limits can prevent a full import. Failed or partial imports leave the previous site available.
 
 For a local refresh run `npm run sync -- "--state=Himachal Pradesh" --district=Kangra`. With a dedicated key, MANDI_PAGE_SIZE can be set to match the permitted limit. The importer checks date regression, location, duplicates, pagination and coverage before replacing data.
 

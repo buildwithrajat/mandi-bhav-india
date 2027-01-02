@@ -38,6 +38,13 @@ export async function fetchReports({
         return d;
       } catch (e) {
         last = e;
+        const status = e.stderr?.match(/error: (\d{3})/)?.[1];
+        console.warn(
+          "Page offset %d, attempt %d failed (%s)",
+          offset,
+          attempt + 1,
+          status ? "HTTP " + status : e.name,
+        );
         if (attempt < 2) {
           const wait = e.stderr?.includes("429") ? 300000 : 3000;
           await new Promise((resolve) =>
