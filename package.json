@@ -7,14 +7,13 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "node scripts/dev.js",
+    "dev": "next dev",
     "build": "next build",
-    "preview": "wrangler dev --local",
+    "preview": "node scripts/preview.js",
     "sync": "node scripts/sync.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "playwright test",
-    "deploy": "npm run build && wrangler deploy",
-    "format": "prettier --write app src scripts test e2e"
+    "format": "prettier --write app components hooks src scripts test e2e"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.2",
@@ -25,12 +24,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "prettier": "^3.10.3",
-    "wrangler": "^4.0.0"
-  },
-  "overrides": {
-    "miniflare": {
-      "ws": "^8.23.4"
-    }
+    "prettier": "^3.10.3"
   }
 }

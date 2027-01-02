@@ -23,7 +23,7 @@ jobs:
   verify:
     if: github.event_name != 'schedule' || vars.ENABLE_MARKET_SYNC == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     env:
       REFRESH: ${{ github.event_name == 'schedule' || inputs.refresh == true }}
     steps:
@@ -50,14 +50,17 @@ jobs:
           npm run sync
       - run: npm test
       - run: npm run build
-      - run: npx wrangler deploy --dry-run
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          name: site
-          path: out/
+          path: out
+      - uses: actions/upload-artifact@v4
+        if: env.REFRESH == 'true' && github.ref == 'refs/heads/main'
+        with:
+          name: validated-prices
+          path: public/data/
           retention-days: 7
 
   publish:
@@ -65,33 +68,29 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
+      pages: write
+      id-token: write
       contents: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/download-artifact@v4
-        with:
-          name: site
-          path: out
       - name: Check main is still current
         run: |
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
-      - if: vars.ENABLE_CLOUDFLARE_DEPLOY == 'true'
-        run: npm ci
-      - name: Publish tested build
-        if: vars.ENABLE_CLOUDFLARE_DEPLOY == 'true'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy
-      - name: Save the validated snapshot
+      - id: release
+        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'schedule' || inputs.refresh == true
+        with:
+          name: validated-prices
+          path: validated-prices
+      - name: Save the published prices for future builds
         if: github.event_name == 'schedule' || inputs.refresh == true
         run: |
-          rsync -a --delete out/data/ public/data/
+          rsync -a --delete validated-prices/ public/data/
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/data

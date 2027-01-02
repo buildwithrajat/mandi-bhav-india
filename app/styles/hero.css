@@ -1,0 +1,28 @@
+.hero {
+  margin: 28px 0 0;
+  background:
+    linear-gradient(90deg, #123f33 54%, transparent 69%),
+    url(../../public/valley.svg) right bottom/auto 100% no-repeat,
+    #1e5948;
+  border-radius: 22px;
+  color: white;
+  padding: 38px 40px;
+}
+.location {
+  font-weight: 600;
+  color: #dcf4af;
+  gap: 6px;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 50px);
+  letter-spacing: -0.045em;
+  margin: 12px 0 8px;
+  line-height: 1.1;
+}
+p {
+  margin: 0;
+  line-height: 1.55;
+}
+.hero p {
+  color: #e2efe8;
+}

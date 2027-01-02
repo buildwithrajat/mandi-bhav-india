@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 for (const width of [375, 1440]) {
   test("compare saved prices at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/mandi-bhav-india/");
     const first = page.locator(".card").first();
     await expect(first).toBeVisible();
     expect(
@@ -31,13 +31,11 @@ for (const width of [375, 1440]) {
       page.getByText("No matching prices.", { exact: false }),
     ).toBeVisible();
     await page.getByText("Clear filters").click();
-    await page.route("**/api/prices?*", (route) =>
+    await page.route("**/data/districts/**", (route) =>
       route.fulfill({ status: 503, body: "{}" }),
     );
-    await page.getByText("Check live").click();
-    await expect(page.getByRole("status")).toContainText(
-      "Live prices unavailable",
-    );
+    await page.getByText("Refresh").click();
+    await expect(page.getByRole("status")).toContainText("Refresh failed");
     await expect(page.locator("tbody tr").first()).toBeVisible();
   });
 }

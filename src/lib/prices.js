@@ -1,20 +1,3 @@
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
-export const money = (price, unit) =>
-  currency.format(unit === "kg" ? price / 100 : price);
-export const reportDate = (value) =>
-  value
-    ? new Date(value + "T00:00:00Z").toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "—";
 export const distinct = (rows, key) =>
   [...new Set(rows.map((row) => row[key]))].sort();
 
@@ -62,27 +45,30 @@ export function groupPrices(rows) {
   });
 }
 
-export function csv(rows) {
-  const fields = [
-    "state",
-    "district",
-    "market",
-    "commodity",
-    "variety",
-    "grade",
-    "date",
-    "min_price",
-    "modal_price",
-    "max_price",
-  ];
-  const quote = (value) =>
-    '"' +
-    String(value ?? "")
-      .replace(/^\s*[=+@-]/, "'$&")
-      .replaceAll('"', '""') +
-    '"';
-  return [
-    fields.join(","),
-    ...rows.map((row) => fields.map((field) => quote(row[field])).join(",")),
-  ].join("\r\n");
+const featured = [
+  "Tomato",
+  "Onion",
+  "Potato",
+  "Carrot",
+  "Apple",
+  "Banana",
+  "Brinjal",
+  "Cabbage",
+  "Capsicum",
+  "Garlic",
+  "Grapes",
+  "Lemon",
+];
+
+export function sortedGroups(rows, sort) {
+  const groups = groupPrices(rows);
+  if (sort === "featured")
+    groups.sort(
+      (a, b) =>
+        (featured.indexOf(a.name) + 1 || 100) -
+        (featured.indexOf(b.name) + 1 || 100),
+    );
+  if (sort === "asc") groups.sort((a, b) => a.low - b.low);
+  if (sort === "desc") groups.sort((a, b) => b.high - a.high);
+  return groups;
 }

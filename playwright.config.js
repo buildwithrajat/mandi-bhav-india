@@ -6,7 +6,7 @@ export default defineConfig({
     channel: process.env.CI ? "chromium" : "chrome",
   },
   webServer: {
-    command: "npm run preview -- --port 8787 --ip 127.0.0.1",
+    command: "npm run preview",
     url: "http://127.0.0.1:8787",
     timeout: 90000,
   },

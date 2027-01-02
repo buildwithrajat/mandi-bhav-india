@@ -1,73 +1,46 @@
 # Mandi Bhav India
 
-Compare wholesale produce prices across reporting mandis. The dashboard opens on a saved AGMARKNET snapshot and works without an API key. The initial coverage is Kangra, Himachal Pradesh. It is an independent project.
+[Open the dashboard](https://buildwithrajat.github.io/mandi-bhav-india/) · [Check the latest import and deployment](https://github.com/buildwithrajat/mandi-bhav-india/actions/workflows/market.yml)
 
-## Local setup
+Compare wholesale market prices in Kangra, Himachal Pradesh. Data comes from [AGMARKNET via data.gov.in](https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi). This is an independent project. Reporting dates reflect the source and can lag behind the import date.
 
-Use Node 24 LTS and npm. On Windows, from PowerShell run
+The gallery shows the lowest and highest modal price on each crop’s latest reporting date. Open a card to compare mandis, varieties and grades. The table shows all matching reports. One quintal equals 100 kg. CSV exports use rupees per quintal.
 
-```powershell
-Set-Location D:\Projects\mandi-bhav-india
-npm ci
-npm run dev
-```
+## Local development
 
-Open http://localhost:3000. For local live requests, set AGMARKNET_API_KEY in the shell before starting the server. For Wrangler preview, use a git-ignored .dev.vars file. Never use a NEXT_PUBLIC_ variable for a secret.
+Use Node 24 and npm. Run `npm ci` followed by `npm run dev` and open http://localhost:3000.
 
-## How prices work
+Run `npm test`, then `npm run build`. Use `npm run preview` to check the production export at http://127.0.0.1:8787/mandi-bhav-india/. Stop the preview before running `npm run test:e2e`, which starts its own server. Local browser tests use Chrome.
 
-- Each gallery card shows the lowest and highest modal rates on the latest reporting date for that crop within the filtered records. Select a crop for the individual reports.
-- The table shows minimum, modal and maximum values by variety and grade. One quintal is 100 kg. CSV exports use rupees per quintal and include all matching loaded records.
-- Live requests load one upstream page at a time. The Worker checks exact filter matches and keeps the key server-side. An unavailable API falls back to saved prices.
-- State, district, mandi and crop selections are shareable in the URL.
+## Where to make changes
 
-## Project structure
-
-| Path | Purpose |
+| Task | File or folder |
 | --- | --- |
-| app/ | Next.js App Router, server-rendered shell, client filters, gallery and table |
-| src/prices.js | Filtering, grouping, formatting and CSV output |
-| src/data.js | Government API parameters, record validation and geographic hierarchy |
-| src/worker.js | Cloudflare endpoint for /api/prices and static asset fallback |
-| scripts/dev.js | Next development server with the same API handler |
-| scripts/sync.js | Paginated import with staged writes and coverage checks |
-| public/data/ | Validated snapshots. Rebuild after a sync to update the embedded hierarchy |
-| test/ and e2e/ | Unit tests and Playwright browser checks |
+| Page layout and metadata | app/page.jsx and app/layout.jsx |
+| Appearance | app/styles/ with separate files for the hero, controls, gallery, table and responsive rules |
+| Dashboard composition | components/Dashboard.jsx |
+| Filters and search | components/MarketFilters.jsx and components/PriceToolbar.jsx |
+| Gallery and comparison | components/PriceGallery.jsx, PriceCard.jsx, ComparisonDialog.jsx and PriceTable.jsx |
+| Filter state and shareable URLs | hooks/useMarketFilters.js |
+| Background updates and retry state | hooks/useSnapshot.js |
+| Browser requests for published JSON | src/api/client.js |
+| Government API parameters | src/api/agmarknet.js |
+| Price calculations, formatting and CSV | src/lib/prices.js, format.js and csv.js |
+| Import pipeline | scripts/sync.js calls options, fetchReports, validate and storage in scripts/sync/ |
+| Reporting date validation and grouping | src/lib/normalize.js and hierarchy.js |
+| Saved price files | public/data/ |
+| Tests | test/ and e2e/ |
 
-## Verify and publish
+## Automatic publishing
 
-```sh
-npm test
-npm run build
-npx wrangler deploy --dry-run
-npm run test:e2e
-npm run preview
-```
+GitHub Pages uses the GitHub Actions source. The workflow tests every pull request. On main it builds the Next.js static export, runs desktop and mobile tests against the project path, then publishes out/ to Pages.
 
-Browser tests use installed Chrome locally and Playwright Chromium in CI. They start their own local Worker on port 8787. Stop any existing preview first. Next exports static files to out/. Wrangler serves those files and handles /api/prices. No Node server is required in production.
+With ENABLE_MARKET_SYNC set to true the daily run is scheduled for 20:15 IST. GitHub may delay scheduled runs. To request an import manually, select Market dashboard in Actions, choose Run workflow on main and enable refresh. Only a successful import and build replaces the published site. The workflow saves the validated snapshot to main after publishing. An open tab checks for newer published prices every 15 minutes and when it becomes visible. Refresh checks the same published file.
 
-To deploy manually, run `npx wrangler login`, verify the account with `npx wrangler whoami`, then run `npm run deploy`. The configured Worker is mandibhav. Use the URL Wrangler prints. To enable live lookup, run `npx wrangler secret put AGMARKNET_API_KEY` once for that Worker. Check /api/prices returns 400 without filters, then try Check live in the dashboard.
+For reliable imports, add AGMARKNET_API_KEY under repository Settings → Secrets and variables → Actions → Secrets. The importer reads the key only on the runner. Without it, the workflow uses the public sample key for Kangra only, with a 30-page cap, sequential requests and backoff. Rate limits can prevent a full import. Failed or partial imports leave the previous site available.
 
-## GitHub Actions
-
-[Market dashboard](https://github.com/buildwithrajat/mandi-bhav-india/actions/workflows/market.yml) runs tests, builds the export, checks the Worker bundle and runs desktop and mobile browser tests. Pull requests never deploy. Successful main builds upload a seven-day artifact.
-
-In [Actions secrets](https://github.com/buildwithrajat/mandi-bhav-india/settings/secrets/actions), add CLOUDFLARE_ACCOUNT_ID and a narrowly scoped CLOUDFLARE_API_TOKEN for Workers deployment. In [Actions variables](https://github.com/buildwithrajat/mandi-bhav-india/settings/variables/actions), set ENABLE_CLOUDFLARE_DEPLOY to true. Run the workflow manually on main or push a change to publish the verified artifact. Leave this switch unset for validation only.
-
-For reliable automated updates, add a dedicated AGMARKNET_API_KEY as an Actions secret separately from the Worker secret. Without one, only Kangra is eligible for a limited daily import using the public sample key, capped at 30 pages with sequential requests and rate-limit backoff. Run the workflow on main with refresh checked. After verifying the snapshot, set ENABLE_MARKET_SYNC to true. Scheduled runs target 20:15 IST. GitHub may delay scheduled jobs. The bot needs permission to push public/data to main. Failed validation prevents deployment. A refresh saves the validated data to Git after the optional deploy step.
-
-The workflow defaults to Himachal Pradesh, Kangra and a page size of 500 with a dedicated key or 10 with the public sample key. Override MANDI_STATE, MANDI_DISTRICT and MANDI_PAGE_SIZE as needed for the API quota. To refresh locally, run
-
-```sh
-npm run sync -- "--state=Himachal Pradesh" --district=Kangra
-```
-
-Without a dedicated key the local script uses a limited public demo key. For nationwide ingestion, use a dedicated key and run npm run sync locally without location variables. Verify API capacity, coverage and Worker asset limits before expanding the scheduled job. The importer blocks sharp coverage drops and unintended scope replacements.
-
-The deployed Worker serves /api/snapshot from the validated Kangra file on main, cached for 15 minutes. The dashboard checks on load, on returning to the tab and every 15 minutes while visible. The bundled snapshot remains available during an outage. Updating prices does not require Cloudflare deployment credentials. Code and coverage changes still require a deployment.
-
-For rollback, redeploy the last good Worker version from Cloudflare and revert the corresponding Git commit before enabling subsequent releases.
+For a local refresh run `npm run sync -- "--state=Himachal Pradesh" --district=Kangra`. With a dedicated key, MANDI_PAGE_SIZE can be set to match the permitted limit. The importer checks date regression, location, duplicates, pagination and coverage before replacing data.
 
 ## Credits
 
-[AGMARKNET via data.gov.in](https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi) · [Open Government Data Licence](https://data.gov.in/Godl). Produce illustrations come from [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) under the [MIT licence](public/produce/LICENSE.txt).
+[Open Government Data Licence](https://data.gov.in/Godl) · [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) under the [MIT licence](public/produce/LICENSE.txt).

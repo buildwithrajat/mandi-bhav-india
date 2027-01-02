@@ -1,13 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  apiUrl,
-  normalize,
-  latestRows,
-  organize,
-  dateISO,
-} from "../src/data.js";
-import { handle } from "../src/worker.js";
+import { apiUrl } from "../src/api/agmarknet.js";
+import { normalize, latestRows, dateISO } from "../src/lib/normalize.js";
+import { organize } from "../src/lib/hierarchy.js";
 import fs from "node:fs/promises";
 const row = {
   state: "Himachal Pradesh",
@@ -59,39 +54,6 @@ test("latest distinct rows and automatic hierarchy", () => {
   assert.equal(h.hierarchy[0].districts[0].markets.length, 2);
   assert.match(h.districts[0].file, /Himachal~20Pradesh/);
 });
-test("live route sends correct filters and hides upstream secrets", async () => {
-  let seen;
-  const response = await handle(
-    new Request(
-      "https://example.com/api/prices?state=Himachal+Pradesh&district=Kangra&market=SMY+Palampur",
-    ),
-    { AGMARKNET_API_KEY: "secret" },
-    async (url) => {
-      seen = url;
-      return Response.json({
-        status: "ok",
-        records: [row],
-        count: 1,
-        total: 1,
-      });
-    },
-  );
-  assert.equal(response.status, 200);
-  const data = await response.json();
-  assert.equal(seen.searchParams.get("filters[market]"), row.market);
-  assert.equal(data.records[0].modal_price, 2350);
-  assert.equal(JSON.stringify(data).includes("secret"), false);
-});
-test("missing config and invalid live filter produce explicit status", async () => {
-  const req = new Request(
-    "https://example.com/api/prices?state=HP&district=Kangra",
-  );
-  assert.equal((await handle(req, {})).status, 503);
-  assert.equal(
-    (await handle(new Request("https://example.com/api/prices"), {})).status,
-    400,
-  );
-});
 test("snapshot files and data hierarchy are internally consistent", async () => {
   const root = new URL("../public/data/", import.meta.url);
   const meta = JSON.parse(await fs.readFile(new URL("metadata.json", root)));
@@ -106,17 +68,4 @@ test("snapshot files and data hierarchy are internally consistent", async () => 
     }
   assert.equal(count, meta.records);
   assert.equal(h.length, meta.states);
-});
-
-test("snapshot endpoint uses a fixed source and falls back on incomplete data", async () => {
-  const request = new Request("https://example.org/api/snapshot?url=ignored");
-  const bundled = () => Response.json({ fallback: true });
-  const env = { ASSETS: { fetch: bundled } };
-  const good = await handle(request, env, async (url) => {
-    assert.equal(new URL(url).hostname, "raw.githubusercontent.com");
-    return Response.json([normalize(row)]);
-  });
-  assert.deepEqual(await good.json(), [normalize(row)]);
-  const bad = await handle(request, env, async () => Response.json([]));
-  assert.deepEqual(await bad.json(), { fallback: true });
 });

@@ -1,14 +1,14 @@
 import { Sprout, ExternalLink } from "lucide-react";
 import hierarchy from "../public/data/hierarchy.json";
 import metadata from "../public/data/metadata.json";
-import Dashboard from "./dashboard";
+import Dashboard from "../components/Dashboard";
 
 export default function Home() {
   return (
     <>
       <header>
         <div className="wrap bar">
-          <a className="brand" href="/">
+          <a className="brand" href="./">
             <span>
               <Sprout size={25} />
             </span>

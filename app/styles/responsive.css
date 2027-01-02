@@ -1,0 +1,110 @@
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hero {
+    background-size:
+      auto,
+      auto 80%,
+      auto;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters button {
+    grid-column: span 2;
+    min-height: 24px;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .search {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .hero {
+    padding: 24px 18px 100px;
+    background:
+      linear-gradient(#123f33 48%, transparent 71%),
+      url(../../public/valley.svg) right bottom/auto 107px no-repeat,
+      #1e5948;
+    margin-top: 16px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .brand span {
+    width: 32px;
+    height: 32px;
+  }
+  header a {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .hero p,
+  .location {
+    font-size: 13px;
+  }
+  .filters {
+    padding: 14px;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .toolbar {
+    gap: 6px;
+  }
+  .toolbar select {
+    flex: 1;
+  }
+  button,
+  select,
+  .toggle button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  .art {
+    height: 112px;
+  }
+  .art img {
+    width: 85px;
+    height: 85px;
+  }
+  .art span {
+    top: 5px;
+    right: 5px;
+    width: 23px;
+    height: 23px;
+  }
+  .info {
+    padding: 10px 4px;
+  }
+  b,
+  h3 {
+    font-size: 16px;
+  }
+  small,
+  .info {
+    font-size: 11px;
+  }
+  .card {
+    padding: 5px;
+  }
+  .title {
+    gap: 12px;
+  }
+  dialog {
+    padding: 12px;
+  }
+}

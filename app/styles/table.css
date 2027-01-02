@@ -1,0 +1,40 @@
+dialog {
+  width: min(900px, 95%);
+  border: none;
+  border-radius: 18px;
+  padding: 22px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #0c281f88;
+}
+.table {
+  overflow: auto;
+  margin: 16px 0;
+  border: 1px solid #dde6df;
+  border-radius: 14px;
+  background: white;
+}
+table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 14px;
+  border-bottom: 1px solid #edf1eb;
+}
+th {
+  background: #edf5ec;
+}
+.more {
+  margin: 20px auto;
+}
+footer.wrap {
+  margin-top: 40px;
+  padding: 24px 0;
+  border-top: 1px solid #dee6de;
+  line-height: 1.6;
+}
