@@ -39,3 +39,37 @@ for (const width of [375, 1440]) {
     await expect(page.locator("tbody tr").first()).toBeVisible();
   });
 }
+
+test("loading placeholders and incremental results", async ({ page }) => {
+  let release;
+  const ready = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/data/districts/**", async (route) => {
+    await ready;
+    await route.continue();
+  });
+  await page.goto("/mandi-bhav-india/");
+  await expect(page.locator(".skeleton-card")).toHaveCount(12);
+  await page.getByRole("button", { name: "Table" }).click();
+  await expect(page.locator(".skeleton-table")).toBeVisible();
+  release();
+  const more = page.getByRole("button", { name: "Load more" });
+  await expect(page.locator("tbody tr")).toHaveCount(25);
+  await more.click();
+  await expect(page.locator("tbody tr")).toHaveCount(50);
+  await page.getByRole("button", { name: "Gallery" }).click();
+  const cards = page.locator(".card");
+  await expect(cards).toHaveCount(12);
+  await more.click();
+  await expect(cards).toHaveCount(24);
+  await page.getByRole("combobox", { name: "Sort prices" }).selectOption("asc");
+  await expect(cards).toHaveCount(12);
+  const total = Number(await page.locator(".title em").innerText());
+  for (let i = 12; i < total; i += 12) await more.click();
+  await expect(cards).toHaveCount(total);
+  await expect(more).toHaveCount(0);
+  await page.getByRole("searchbox").fill("Tomato");
+  await expect(cards).toHaveCount(1);
+  await expect(more).toHaveCount(0);
+});

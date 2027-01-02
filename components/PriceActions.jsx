@@ -5,7 +5,8 @@ export default function PriceActions({ rows, data }) {
   return (
     <div className="bar title">
       <h2>
-        Market prices <em>{distinct(rows, "commodity").length}</em>
+        Market prices{" "}
+        {data.rows.length > 0 && <em>{distinct(rows, "commodity").length}</em>}
       </h2>
       <div className="tools">
         <button disabled={data.loading} onClick={data.refresh}>

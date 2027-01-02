@@ -19,6 +19,7 @@ Run `npm test`, then `npm run build`. Use `npm run preview` to check the product
 | Page layout and metadata | app/page.jsx and app/layout.jsx |
 | Appearance | app/styles/ with separate files for the hero, controls, gallery, table and responsive rules |
 | Dashboard composition | components/Dashboard.jsx |
+| Loading placeholders and Load more | components/PriceSkeleton.jsx, components/PriceResults.jsx and app/styles/results.css |
 | Filters and search | components/MarketFilters.jsx and components/PriceToolbar.jsx |
 | Gallery and comparison | components/PriceGallery.jsx, PriceCard.jsx, ComparisonDialog.jsx and PriceTable.jsx |
 | Filter state and shareable URLs | hooks/useMarketFilters.js |

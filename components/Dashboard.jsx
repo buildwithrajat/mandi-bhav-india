@@ -8,8 +8,8 @@ import MarketFilters from "./MarketFilters";
 import PriceActions from "./PriceActions";
 import PriceToolbar from "./PriceToolbar";
 import PriceStatus from "./PriceStatus";
-import PriceGallery from "./PriceGallery";
-import PriceTable from "./PriceTable";
+import PriceResults from "./PriceResults";
+import PriceSkeleton from "./PriceSkeleton";
 export default function Dashboard({ hierarchy, metadata }) {
   const selection = useMarketFilters(hierarchy);
   const { state, district, market, commodity, changeMarket } = selection;
@@ -21,7 +21,6 @@ export default function Dashboard({ hierarchy, metadata }) {
   function reset() {
     changeMarket("");
     setSearch("");
-
     setSort("featured");
     setUnit("kg");
   }
@@ -49,15 +48,25 @@ export default function Dashboard({ hierarchy, metadata }) {
         {...{ search, setSearch, sort, setSort, view, setView, unit, setUnit }}
       />
       <PriceStatus {...{ data, metadata, rows, view, unit }} />
-      {rows.length ? (
-        view === "grid" ? (
-          <PriceGallery rows={rows} sort={sort} unit={unit} />
-        ) : (
-          <PriceTable rows={rows} unit={unit} />
-        )
+      {data.loading && !data.rows.length ? (
+        <PriceSkeleton view={view} />
+      ) : rows.length ? (
+        <PriceResults
+          key={JSON.stringify([
+            district.file,
+            market,
+            commodity,
+            search,
+            sort,
+            view,
+          ])}
+          rows={rows}
+          view={view}
+          sort={sort}
+          unit={unit}
+        />
       ) : (
-        !data.loading &&
-        !data.failed && (
+        data.rows.length > 0 && (
           <p>
             No matching prices. <button onClick={reset}>Clear filters</button>
           </p>

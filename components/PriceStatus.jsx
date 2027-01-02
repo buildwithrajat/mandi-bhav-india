@@ -1,4 +1,6 @@
 export default function PriceStatus({ data, metadata, rows, view, unit }) {
+  if (data.loading && !data.rows.length)
+    return <p role="status">Loading market prices…</p>;
   let status = "";
   if (data.loading) status = "Checking for updated prices…";
   else if (data.failed)

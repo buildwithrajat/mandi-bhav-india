@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: market-${{ github.ref }}
+  group: market-${{ github.ref }}-${{ (github.event_name == 'schedule' || inputs.refresh == true) && 'sync' || 'site' }}
   cancel-in-progress: false
 
 jobs:
